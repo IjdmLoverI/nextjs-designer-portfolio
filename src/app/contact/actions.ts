@@ -1,5 +1,6 @@
 "use server";
 
+import { headers } from "next/headers";
 import { Resend } from "resend";
 import { z } from "zod";
 
@@ -16,6 +17,25 @@ export type ContactState = {
   values?: { name: string; email: string; message: string };
   message?: string;
 };
+
+// A small in-memory limit so a public demo cannot be used to send a flood of mail:
+// 5 messages per address per 10 minutes, 100 per hour for the whole site.
+const hits = new Map<string, number[]>();
+const all: number[] = [];
+
+function tooMany(key: string): boolean {
+  const now = Date.now();
+  const recent = (hits.get(key) ?? []).filter((t) => now - t < 10 * 60_000);
+  while (all.length && now - all[0] > 3_600_000) all.shift();
+  if (recent.length >= 5 || all.length >= 100) return true;
+  recent.push(now);
+  all.push(now);
+  hits.set(key, recent);
+  if (hits.size > 1000) {
+    for (const [k, v] of hits) if (v.every((t) => now - t >= 10 * 60_000)) hits.delete(k);
+  }
+  return false;
+}
 
 export async function sendMessage(_prev: ContactState, formData: FormData): Promise<ContactState> {
   const values = {
@@ -35,6 +55,11 @@ export async function sendMessage(_prev: ContactState, formData: FormData): Prom
     }
     if (Object.keys(errors).length === 0) return { status: "sent" };
     return { status: "error", errors, values };
+  }
+
+  const forwarded = (await headers()).get("x-forwarded-for") ?? "local";
+  if (tooMany(forwarded.split(",")[0].trim())) {
+    return { status: "error", values, message: "Too many messages from this address. Please try again in a few minutes." };
   }
 
   const apiKey = process.env.RESEND_API_KEY;

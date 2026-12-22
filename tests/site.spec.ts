@@ -65,3 +65,27 @@ for (const path of ["/", "/projects/paylane-onboarding", "/contact"]) {
     expect(await serious(page)).toEqual([]);
   });
 }
+
+test("the contact form stops a flood of messages from one address", async ({ page }) => {
+  await page.setExtraHTTPHeaders({ "x-forwarded-for": `203.0.113.${test.info().project.name === "mobile" ? 78 : 77}` });
+  await page.goto("/contact");
+  const send = async () => {
+    await page.getByLabel("Name").fill("Ann");
+    await page.getByLabel("Email").fill("ann@example.com");
+    await page.getByLabel("About the project").fill("A portfolio for a product designer, five pages, launch next month.");
+    await page.getByRole("button", { name: "Send message" }).click();
+  };
+  for (let i = 0; i < 5; i++) {
+    await send();
+    await expect(page.getByRole("status")).toContainText("demo site");
+    await page.goto("/contact");
+  }
+  await send();
+  await expect(page.getByText("Too many messages from this address")).toBeVisible();
+});
+
+test("the health check answers", async ({ request }) => {
+  const response = await request.get("/healthz");
+  expect(response.status()).toBe(200);
+  expect(await response.json()).toEqual({ status: "ok" });
+});

@@ -14,9 +14,9 @@ concurrency:
 
 jobs:
   check:
-    name: Lint, types, build and end-to-end tests
+    name: Lint, types, audit, build and browser tests
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -26,11 +26,62 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
+      - run: npm audit --omit=dev --audit-level=high
       - run: npx playwright install --with-deps chromium
+      # Includes tests/layout.spec.ts: every page at 10 widths, two heights, light and dark.
       - run: npm run e2e
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
           name: playwright-report
-          path: playwright-report
+          path: |
+            playwright-report
+            test-results
+          retention-days: 7
+
+  docker:
+    name: Docker image and compose smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      # The README command from a fresh checkout, plus -d so the job can go on.
+      - run: docker compose up -d --wait
+      - name: Image size and idle memory
+        run: |
+          sleep 20
+          {
+            echo "### Demo container"
+            echo "Image size: $(docker image inspect --format "{{.Size}}" $(docker compose config --images | head -1) | awk "{printf \"%.0f MB\", \$1/1000000}")"
+            echo "Idle memory: $(docker stats --no-stream --format '{{.MemUsage}}' $(docker compose ps -q web))"
+            echo "User: $(docker compose exec -T web id -un)"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+      - run: curl --fail --silent http://localhost:3000/healthz
+      - run: curl --fail --silent http://localhost:3000/ | grep -q "calm products"
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Use the running container (pages, case studies, contact form)
+        run: npx playwright test tests/site.spec.ts
+        env:
+          BASE_URL: http://localhost:3000
+      - if: failure()
+        run: docker compose logs --no-color web | tail -50
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report-docker
+          path: |
+            playwright-report
+            test-results
+          retention-days: 7
+      - name: Screenshot of the home page for the README
+        run: npx playwright screenshot --viewport-size=1280,800 --wait-for-timeout=1500 http://localhost:3000 home.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: home-screenshot
+          path: home.png
           retention-days: 7
