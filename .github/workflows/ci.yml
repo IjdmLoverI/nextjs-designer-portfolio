@@ -56,7 +56,7 @@ jobs:
           sleep 20
           {
             echo "### Demo container"
-            echo "Image size: $(docker image ls --format '{{.Size}}' $(docker compose images -q web | head -1))"
+            echo "Image size: $(docker image inspect --format "{{.Size}}" $(docker compose config --images | head -1) | awk "{printf \"%.0f MB\", \$1/1000000}")"
             echo "Idle memory: $(docker stats --no-stream --format '{{.MemUsage}}' $(docker compose ps -q web))"
             echo "User: $(docker compose exec -T web id -un)"
           } | tee -a "$GITHUB_STEP_SUMMARY"
@@ -77,4 +77,11 @@ jobs:
           path: |
             playwright-report
             test-results
+          retention-days: 7
+      - name: Screenshot of the home page for the README
+        run: npx playwright screenshot --viewport-size=1280,800 --wait-for-timeout=1500 http://localhost:3000 home.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: home-screenshot
+          path: home.png
           retention-days: 7
