@@ -17,7 +17,7 @@ export function SiteHeader() {
           {site.name}
         </Link>
         <nav aria-label="Main">
-          <ul className="flex min-w-[420px] items-center gap-1 text-sm sm:gap-2">
+          <ul className="flex items-center gap-1 text-sm sm:gap-2">
             {links.map((link) => (
               <li key={link.href}>
                 <NavLink href={link.href}>{link.label}</NavLink>
