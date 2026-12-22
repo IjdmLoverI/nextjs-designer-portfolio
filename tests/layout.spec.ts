@@ -6,7 +6,7 @@ const widths = [320, 390, 600, 768, 900, 962, 1024, 1100, 1366, 1920];
 const heights = [700, 1000];
 const pages = ["/", "/projects", "/projects/paylane-onboarding", "/projects/cragly-booking", "/projects/routeline-dashboard", "/about", "/contact", "/no-such-page"];
 
-test.beforeEach(({ browserName: _b }, info) => {
+test.beforeEach(async ({ page: _ }, info) => {
   test.skip(info.project.name !== "desktop", "viewport is set by the test itself");
 });
 test.use({ reducedMotion: "reduce" });
@@ -107,6 +107,7 @@ test("contact form states stay inside the window at every width", async ({ page 
       await page.getByLabel("About the project").fill("word ".repeat(300) + "x".repeat(300));
       expect(await problems(page), `filled at ${width} (${scheme})`).toEqual([]);
 
+      await page.getByLabel("Name").fill("Ann");
       await page.getByLabel("Email").fill("ann@example.com");
       await page.getByLabel("About the project").fill("A portfolio for a product designer, five pages, launch next month.");
       await page.getByRole("button", { name: "Send message" }).click();

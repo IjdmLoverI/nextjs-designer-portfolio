@@ -81,7 +81,7 @@ test("the contact form stops a flood of messages from one address", async ({ pag
     await page.goto("/contact");
   }
   await send();
-  await expect(page.getByRole("alert")).toContainText("Too many messages");
+  await expect(page.getByText("Too many messages from this address")).toBeVisible();
 });
 
 test("the health check answers", async ({ request }) => {
