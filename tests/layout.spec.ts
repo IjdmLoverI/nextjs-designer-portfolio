@@ -6,7 +6,9 @@ const widths = [320, 390, 600, 768, 900, 962, 1024, 1100, 1366, 1920];
 const heights = [700, 1000];
 const pages = ["/", "/projects", "/projects/paylane-onboarding", "/projects/cragly-booking", "/projects/routeline-dashboard", "/about", "/contact", "/no-such-page"];
 
-test.skip(({}, info) => info.project.name !== "desktop", "viewport is set by the test itself");
+test.beforeEach(({ browserName: _b }, info) => {
+  test.skip(info.project.name !== "desktop", "viewport is set by the test itself");
+});
 test.use({ reducedMotion: "reduce" });
 
 type Problem = string;
