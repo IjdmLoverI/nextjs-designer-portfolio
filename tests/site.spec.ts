@@ -51,6 +51,45 @@ test("the contact form explains what is wrong and moves focus there", async ({ p
   await expect(page.getByRole("status")).toContainText("demo site");
 });
 
+test("the contact form explains a name that is too long", async ({ page }) => {
+  await page.goto("/contact");
+  await page.getByLabel("Name").fill("a".repeat(101));
+  await page.getByRole("button", { name: "Send message" }).click();
+  await expect(page.getByText("Please keep the name under 100 characters.")).toBeVisible();
+});
+
+test("every page sends the security headers", async ({ request }) => {
+  for (const path of ["/", "/projects/cragly-booking"]) {
+    const headers = (await request.get(path)).headers();
+    expect(headers["x-content-type-options"]).toBe("nosniff");
+    expect(headers["x-frame-options"]).toBe("SAMEORIGIN");
+    expect(headers["content-security-policy"]).toContain("frame-ancestors 'self'");
+    expect(headers["x-powered-by"]).toBeUndefined();
+  }
+});
+
+test.describe("without JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+
+  for (const path of ["/", "/projects", "/projects/cragly-booking", "/about", "/contact"]) {
+    test(`${path} is readable`, async ({ page }) => {
+      await page.goto(path);
+      const hidden = () =>
+        page.locator("main :is(h1, h2, h3, p, img)").evaluateAll(
+          (nodes) =>
+            nodes.filter((node) => {
+              for (let el: Element | null = node; el; el = el.parentElement) {
+                if (getComputedStyle(el).opacity === "0") return true;
+              }
+              return false;
+            }).length,
+        );
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await expect.poll(hidden).toBe(0);
+    });
+  }
+});
+
 test("sitemap lists every page and case study", async ({ request }) => {
   const body = await (await request.get("/sitemap.xml")).text();
   for (const path of ["/projects", "/about", "/contact", "/projects/paylane-onboarding"]) {
