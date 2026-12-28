@@ -5,9 +5,13 @@ import { Resend } from "resend";
 import { z } from "zod";
 
 const schema = z.object({
-  name: z.string().trim().min(2, "Please enter your name.").max(100),
+  name: z.string().trim().min(2, "Please enter your name.").max(100, "Please keep the name under 100 characters."),
   email: z.email("Please enter a valid email address."),
-  message: z.string().trim().min(20, "A couple of sentences about the project, please (20+ characters).").max(4000),
+  message: z
+    .string()
+    .trim()
+    .min(20, "A couple of sentences about the project, please (20+ characters).")
+    .max(4000, "Please keep the message under 4000 characters."),
   company: z.string().max(0).optional(),
 });
 
@@ -65,6 +69,9 @@ export async function sendMessage(_prev: ContactState, formData: FormData): Prom
   const apiKey = process.env.RESEND_API_KEY;
   const to = process.env.CONTACT_TO_EMAIL;
   if (!apiKey || !to) {
+    if (apiKey || to) {
+      console.error("Contact mail is off: set both RESEND_API_KEY and CONTACT_TO_EMAIL.");
+    }
     return {
       status: "demo",
       message: "Thanks! This is a demo site, so the message was checked but not sent anywhere.",

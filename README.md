@@ -40,7 +40,7 @@ No database. The container runs as a non-root user with a read-only file system.
 
 CI runs two jobs on every pull request (see `.github/workflows/ci.yml`):
 
-- Lint, types, `npm audit --omit=dev --audit-level=high` and 31 Playwright tests: pages, case studies, contact form, rate limit, accessibility (axe) and the layout test in `tests/layout.spec.ts`. Tests run on desktop and mobile with no retries.
+- Lint, types, `npm audit --omit=dev --audit-level=high` and 45 Playwright tests: pages (also with JavaScript off), case studies, contact form, rate limit, accessibility (axe) and the layout test in `tests/layout.spec.ts`. Tests run on desktop and mobile with no retries.
 - A Docker job that builds the image, starts it with `docker compose up`, checks `/healthz` and runs the site tests against the running container.
 
 To run them yourself you need Node 24: `npm ci && npx playwright install chromium && npm run e2e`. `npm run lint` and `npm run typecheck` are quick.
